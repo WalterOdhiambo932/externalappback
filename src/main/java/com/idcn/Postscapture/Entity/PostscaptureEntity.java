@@ -1,0 +1,72 @@
+package com.idcn.Postscapture.Entity;
+
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
+import org.springframework.data.cassandra.core.mapping.*;
+
+
+import java.sql.Timestamp;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+
+@Data // Provided by Lombok (generates getters, setters, toString, etc.)
+@Table("communitypostcapture")
+public class PostscaptureEntity {
+
+
+    @PrimaryKey
+    @Column("postcapture_id") // Use snake_case
+   // private String postCaptureid;
+    private UUID postCaptureid = UUID.randomUUID();
+
+    @Column("post_title")
+    private String postTitle;
+
+    @Column("posts_content")
+    private String postsContent;
+
+    private Set<String> posttags;
+
+    private Timestamp datePosted;
+
+    private String poststatus;
+
+    private UUID extneralusersgeneralid;
+    private String Sharedcount;
+
+    private String numberoflikes;
+
+
+
+
+
+
+    @CassandraType(type = CassandraType.Name.LIST, typeArguments = CassandraType.Name.UDT, userTypeName = "media_ref")
+    private List<MediaRef> mediaUrls;
+
+    @Data
+    @NoArgsConstructor  // Generates the correct default constructor
+    @AllArgsConstructor // Generates a constructor for all fields
+    @UserDefinedType("media_ref")
+    public static class MediaRef {
+
+        @Column("mediattype")
+        private String mediaType;
+
+        @Column("mediaurl")
+        private String mediaUrl;
+    }
+
+
+
+
+
+    }
+
+
+
+
+
