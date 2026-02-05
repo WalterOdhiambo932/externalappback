@@ -12,7 +12,9 @@ public interface PostscaptureService {
     // Returns a Mono<PostscaptureEntity> when the save operation is complete
     //Mono<PostscaptureEntity> savePost(PostscaptureEntity postEntity);
 
-    Mono<PostscaptureEntity> savePostWithFile(PostscaptureEntity postEntity, Mono<FilePart> filePartMono);
+    public Mono<PostscaptureEntity> savePostWithFile(PostscaptureEntity postEntity, Flux<FilePart> filePartFlux);
+
+   // Mono<PostscaptureEntity> savePostWithFile(PostscaptureEntity postEntity, Mono<FilePart> filePartMono);
 
     // Returns a Mono<PostscaptureEntity> if the post is found, Mono.empty() otherwise
     Mono<PostscaptureEntity> getPostById(String postId);

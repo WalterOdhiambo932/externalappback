@@ -1,5 +1,6 @@
 package com.idcn.Postscapture.Entity;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -30,6 +31,10 @@ public class PostscaptureEntity {
 
     private Set<String> posttags;
 
+    //private Timestamp datePosted;
+
+    @Column("dateposted")
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'")
     private Timestamp datePosted;
 
     private String poststatus;

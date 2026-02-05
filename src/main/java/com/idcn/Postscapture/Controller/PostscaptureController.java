@@ -30,18 +30,35 @@ public class PostscaptureController {
      */
 
 
+//    @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+//    @ResponseStatus(HttpStatus.CREATED)
+//    public Mono<PostscaptureEntity> createPost(
+//            @RequestPart(value = "file", required = false) Mono<FilePart> filePartMono,
+//            @RequestPart("data") PostscaptureEntity postEntity) {
+//
+//        // We pass both to the service to handle the logic together
+//        return postService.savePostWithFile(postEntity, filePartMono);
+//    }
+//
+//    @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+//    public Mono<PostscaptureEntity> addPost(
+//            @RequestPart("data") PostscaptureEntity postEntity,
+//            @RequestPart("file") Flux<FilePart> filePartFlux // Use Flux here!
+//    ) {
+//        return postService.savePostWithFile(postEntity, filePartFlux);
+//    }
+
     @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    @ResponseStatus(HttpStatus.CREATED)
-    public Mono<PostscaptureEntity> createPost(
-            @RequestPart("file") Mono<FilePart> filePartMono,
-            @RequestPart("data") PostscaptureEntity postEntity) {
+    public Mono<PostscaptureEntity> addPost(
+            @RequestPart("data") PostscaptureEntity postEntity,
+            @RequestPart(value = "file", required = false) Flux<FilePart> filePartFlux // Add required = false
+    ) {
+        // If filePartFlux is null because it's not required,
+        // we pass an empty Flux to the service to trigger switchIfEmpty
+        Flux<FilePart> actualFlux = (filePartFlux != null) ? filePartFlux : Flux.empty();
 
-        // We pass both to the service to handle the logic together
-        return postService.savePostWithFile(postEntity, filePartMono);
+        return postService.savePostWithFile(postEntity, actualFlux);
     }
-
-
-
     /**
      * Handles GET request to fetch a single post by ID.
      * Returns Mono<ResponseEntity<PostscaptureEntity>>
