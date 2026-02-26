@@ -15,8 +15,6 @@ public class PostscaptureApplication {
 	public static void main(String[] args) {
 		SpringApplication.run(PostscaptureApplication.class, args);
 	}
-
-
 }
 
 
