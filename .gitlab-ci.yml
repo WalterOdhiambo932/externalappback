@@ -200,6 +200,65 @@
 #---------------
 
 
+#
+#
+#stages:
+#  - build
+#  - deploy
+#
+#variables:
+#  DOCKER_IMAGE: "externaluserscreation"
+#  CONTAINER_NAME: "external-app"
+#  TARGET_SERVER_IP: "192.168.0.102"
+#  TARGET_USER: "walter" # Using the verified 'walter' user
+#
+#build-job:
+#  stage: build
+#  image: docker:latest
+#  script:
+#    # Build the image sharing the host's network
+#    - docker build --network host -t $DOCKER_IMAGE:latest .
+#  tags:
+#    - docker
+#
+#deploy_job:
+#  stage: deploy
+#  image: alpine:latest
+#  before_script:
+#    - apk add --no-cache openssh-client bash
+#    - eval $(ssh-agent -s)
+#    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+#    - mkdir -p ~/.ssh
+#    - chmod 700 ~/.ssh
+#    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+#
+#  script:
+#    # Stream the Docker image directly from .103 to .102 over SSH, then spin up the container
+#    - |
+#      docker save $DOCKER_IMAGE:latest | ssh $TARGET_USER@$TARGET_SERVER_IP "
+#        # 1. Load the incoming stream directly into Server .102's Docker daemon
+#        docker load
+#
+#        # 2. Stop and clean up old instances
+#        docker stop $CONTAINER_NAME || true
+#        docker rm $CONTAINER_NAME || true
+#
+#        # 3. Spin up the new container with Cassandra configurations
+#        docker run -d --name $CONTAINER_NAME \
+#          --network host \
+#          --restart unless-stopped \
+#          -e SPRING_CASSANDRA_CONTACT_POINTS=127.0.0.1 \
+#          -e SPRING_CASSANDRA_PORT=9042 \
+#          -e SPRING_CASSANDRA_KEYSPACE=idcn_externaldatas \
+#          -e SPRING_CASSANDRA_USERNAME=root \
+#          -e SPRING_CASSANDRA_PASSWORD=$DB_PASSWORD \
+#          $DOCKER_IMAGE:latest
+#      "
+#  tags:
+#    - docker
+#------------
+
+
 
 
 stages:
@@ -207,43 +266,39 @@ stages:
   - deploy
 
 variables:
-  DOCKER_IMAGE: "externaluserscreation"
-  CONTAINER_NAME: "external-app"
+  CONTAINER_NAME: "postcapture-service"
   TARGET_SERVER_IP: "192.168.0.102"
-  TARGET_USER: "walter" # Using the verified 'walter' user
+  TARGET_USER: "walter"
 
 build-job:
   stage: build
-  image: docker:latest
+  # No 'image' tag needed for shell executor
   script:
-    # Build the image sharing the host's network
     - docker build --network host -t $DOCKER_IMAGE:latest .
   tags:
     - docker
 
 deploy_job:
   stage: deploy
-  image: alpine:latest
+  # No 'image' tag needed for shell executor
   before_script:
-    - apk add --no-cache openssh-client bash
+    # Start the SSH agent and load your private key safely in memory
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+    # Ensure the local runner profile has an ssh configuration directory
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
   script:
-    # Stream the Docker image directly from .103 to .102 over SSH, then spin up the container
+    # Directly stream the docker image over your local network interface to .102
     - |
       docker save $DOCKER_IMAGE:latest | ssh $TARGET_USER@$TARGET_SERVER_IP "
-        # 1. Load the incoming stream directly into Server .102's Docker daemon
         docker load
 
-        # 2. Stop and clean up old instances
         docker stop $CONTAINER_NAME || true
         docker rm $CONTAINER_NAME || true
 
-        # 3. Spin up the new container with Cassandra configurations
         docker run -d --name $CONTAINER_NAME \
           --network host \
           --restart unless-stopped \
