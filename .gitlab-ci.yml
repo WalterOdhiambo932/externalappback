@@ -127,15 +127,90 @@
 
 #-------------
 
+#stages:
+#  - build
+#  - deploy
+#
+#variables:
+#  DOCKER_IMAGE: "postcapture"
+#  CONTAINER_NAME: "postcapture-service"
+#  TARGET_SERVER_IP: "192.168.0.102"
+#  TARGET_USER: "walter" # Replace with your SSH user on .102 (e.g., ubuntu, admin, root)
+#
+#build-job:
+#  stage: build
+#  image: docker:latest
+#  script:
+#    # Build the image sharing the host's network
+#    - docker build --network host -t $DOCKER_IMAGE:latest .
+#    # Save the Docker image to a tarball file to transfer it later
+#    - docker save $DOCKER_IMAGE:latest -o image.tar
+#  artifacts:
+#    paths:
+#      - image.tar
+#    expire_in: 1 hour
+#  tags:
+#    - docker
+#
+#deploy_job:
+#  stage: deploy
+#  image: alpine:latest # Lightweight image to handle SSH commands
+#  before_script:
+#    # Install SSH client tools
+#    - apk add --no-cache openssh-client bash
+#    # Start the SSH agent and load your private key stored in GitLab CI/CD Variables
+#    - eval $(ssh-agent -s)
+#    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+#    # Configure SSH to bypass the strict host key check for the local network
+#    - mkdir -p ~/.ssh
+#    - chmod 700 ~/.ssh
+#    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+#
+#  script:
+#    # 1. Copy the built image tarball from Server .103 to Server .102
+#    - scp image.tar $TARGET_USER@$TARGET_SERVER_IP:/tmp/image.tar
+#
+#    # 2. Connect to Server .102 via SSH to update and run the container
+#    - |
+#      ssh $TARGET_USER@$TARGET_SERVER_IP "
+#        # Load the image into Server .102's local Docker daemon
+#        docker load -i /tmp/image.tar
+#        rm /tmp/image.tar
+#
+#        # Stop and remove the existing container if it's running
+#        docker stop $CONTAINER_NAME || true
+#        docker rm $CONTAINER_NAME || true
+#
+#        # Run the new container
+#        docker run -d --name $CONTAINER_NAME \
+#      --network host \
+#      --restart unless-stopped \
+#       -e SPRING_CASSANDRA_CONTACT_POINTS=127.0.0.1 \
+#       -e SPRING_CASSANDRA_PORT=9042 \
+#       -e SPRING_CASSANDRA_KEYSPACE=idcn_externaldatas \
+#       -e SPRING_CASSANDRA_USERNAME=root \
+#       -e SPRING_CASSANDRA_PASSWORD=$DB_PASSWORD \
+#        $DOCKER_IMAGE:latest
+#        "
+#  tags:
+#    - docker
+#
+#
+
+#---------------
+
+
+
+
 stages:
   - build
   - deploy
 
 variables:
-  DOCKER_IMAGE: "postcapture"
-  CONTAINER_NAME: "postcapture-service"
+  DOCKER_IMAGE: "externaluserscreation"
+  CONTAINER_NAME: "external-app"
   TARGET_SERVER_IP: "192.168.0.102"
-  TARGET_USER: "walter" # Replace with your SSH user on .102 (e.g., ubuntu, admin, root)
+  TARGET_USER: "walter" # Using the verified 'walter' user
 
 build-job:
   stage: build
@@ -143,61 +218,41 @@ build-job:
   script:
     # Build the image sharing the host's network
     - docker build --network host -t $DOCKER_IMAGE:latest .
-    # Save the Docker image to a tarball file to transfer it later
-    - docker save $DOCKER_IMAGE:latest -o image.tar
-  artifacts:
-    paths:
-      - image.tar
-    expire_in: 1 hour
   tags:
     - docker
 
 deploy_job:
   stage: deploy
-  image: alpine:latest # Lightweight image to handle SSH commands
+  image: alpine:latest
   before_script:
-    # Install SSH client tools
     - apk add --no-cache openssh-client bash
-    # Start the SSH agent and load your private key stored in GitLab CI/CD Variables
     - eval $(ssh-agent -s)
     - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    # Configure SSH to bypass the strict host key check for the local network
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
   script:
-    # 1. Copy the built image tarball from Server .103 to Server .102
-    - scp image.tar $TARGET_USER@$TARGET_SERVER_IP:/tmp/image.tar
-
-    # 2. Connect to Server .102 via SSH to update and run the container
+    # Stream the Docker image directly from .103 to .102 over SSH, then spin up the container
     - |
-      ssh $TARGET_USER@$TARGET_SERVER_IP "
-        # Load the image into Server .102's local Docker daemon
-        docker load -i /tmp/image.tar
-        rm /tmp/image.tar
-      
-        # Stop and remove the existing container if it's running
+      docker save $DOCKER_IMAGE:latest | ssh $TARGET_USER@$TARGET_SERVER_IP "
+        # 1. Load the incoming stream directly into Server .102's Docker daemon
+        docker load
+
+        # 2. Stop and clean up old instances
         docker stop $CONTAINER_NAME || true
         docker rm $CONTAINER_NAME || true
-      
-        # Run the new container
+
+        # 3. Spin up the new container with Cassandra configurations
         docker run -d --name $CONTAINER_NAME \
-      --network host \
-      --restart unless-stopped \
-       -e SPRING_CASSANDRA_CONTACT_POINTS=127.0.0.1 \
-       -e SPRING_CASSANDRA_PORT=9042 \
-       -e SPRING_CASSANDRA_KEYSPACE=idcn_externaldatas \
-       -e SPRING_CASSANDRA_USERNAME=root \
-       -e SPRING_CASSANDRA_PASSWORD=$DB_PASSWORD \
-        $DOCKER_IMAGE:latest
-        "
+          --network host \
+          --restart unless-stopped \
+          -e SPRING_CASSANDRA_CONTACT_POINTS=127.0.0.1 \
+          -e SPRING_CASSANDRA_PORT=9042 \
+          -e SPRING_CASSANDRA_KEYSPACE=idcn_externaldatas \
+          -e SPRING_CASSANDRA_USERNAME=root \
+          -e SPRING_CASSANDRA_PASSWORD=$DB_PASSWORD \
+          $DOCKER_IMAGE:latest
+      "
   tags:
     - docker
-
-
-
-
-
-
-
