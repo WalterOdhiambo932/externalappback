@@ -200,7 +200,7 @@
 #---------------
 
 
-#
+
 #
 #stages:
 #  - build
@@ -266,6 +266,7 @@ stages:
   - deploy
 
 variables:
+  DOCKER_IMAGE: "postcapture"
   CONTAINER_NAME: "postcapture-service"
   TARGET_SERVER_IP: "192.168.0.102"
   TARGET_USER: "walter"
