@@ -7,6 +7,7 @@ import lombok.NoArgsConstructor;
 import org.springframework.data.cassandra.core.mapping.*;
 
 
+import org.springframework.data.annotation.Transient;
 import java.sql.Timestamp;
 import java.util.List;
 import java.util.Set;
@@ -30,6 +31,14 @@ public class PostscaptureEntity {
     private String postsContent;
 
     private Set<String> posttags;
+
+    @Transient
+    // This field isn't stored in the 'posts' table, but calculated on the fly
+    private boolean likedByUser;
+
+    // Standard getter and setter
+    public boolean isLikedByUser() { return likedByUser; }
+    public void setLikedByUser(boolean likedByUser) { this.likedByUser = likedByUser; }
 
     //private Timestamp datePosted;
 

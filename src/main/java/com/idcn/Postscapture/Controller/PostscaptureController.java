@@ -2,6 +2,9 @@ package com.idcn.Postscapture.Controller;
 
 import com.idcn.Postscapture.Entity.PostscaptureEntity;
 import com.idcn.Postscapture.Service.PostscaptureService;
+import org.springframework.data.cassandra.core.query.CassandraPageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Slice;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -10,8 +13,9 @@ import org.springframework.web.bind.annotation.*;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Mono;
 
-import java.util.NoSuchElementException;
-import java.util.UUID;
+import java.nio.ByteBuffer;
+import java.sql.Timestamp;
+import java.util.*;
 
 @RestController
 @RequestMapping("/idcn/externaluse/inside/Postscapture")
@@ -19,6 +23,8 @@ import java.util.UUID;
 public class PostscaptureController {
 
     private final PostscaptureService postService;
+
+
 
     public PostscaptureController(PostscaptureService postService) {
         this.postService = postService;
@@ -30,34 +36,21 @@ public class PostscaptureController {
      */
 
 
-//    @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    @ResponseStatus(HttpStatus.CREATED)
-//    public Mono<PostscaptureEntity> createPost(
-//            @RequestPart(value = "file", required = false) Mono<FilePart> filePartMono,
-//            @RequestPart("data") PostscaptureEntity postEntity) {
-//
-//        // We pass both to the service to handle the logic together
-//        return postService.savePostWithFile(postEntity, filePartMono);
-//    }
-//
-//    @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-//    public Mono<PostscaptureEntity> addPost(
-//            @RequestPart("data") PostscaptureEntity postEntity,
-//            @RequestPart("file") Flux<FilePart> filePartFlux // Use Flux here!
-//    ) {
-//        return postService.savePostWithFile(postEntity, filePartFlux);
-//    }
+
+
+
 
     @PostMapping(value = "/Addposts", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public Mono<PostscaptureEntity> addPost(
+    public Mono<ResponseEntity<PostscaptureEntity>> addPost(
             @RequestPart("data") PostscaptureEntity postEntity,
-            @RequestPart(value = "file", required = false) Flux<FilePart> filePartFlux // Add required = false
+            @RequestPart(value = "file", required = false) Flux<FilePart> filePartFlux
     ) {
-        // If filePartFlux is null because it's not required,
-        // we pass an empty Flux to the service to trigger switchIfEmpty
+        System.out.println("DEBUG: Request received for video upload!"); // ADD THIS
         Flux<FilePart> actualFlux = (filePartFlux != null) ? filePartFlux : Flux.empty();
 
-        return postService.savePostWithFile(postEntity, actualFlux);
+        return postService.savePostWithFile(postEntity, actualFlux)
+                .map(savedPost -> ResponseEntity.status(HttpStatus.CREATED).body(savedPost))
+                .doOnError(e -> System.err.println("Error saving post: " + e.getMessage()));
     }
     /**
      * Handles GET request to fetch a single post by ID.
@@ -84,12 +77,60 @@ public class PostscaptureController {
      * Returns Flux<PostscaptureEntity>
      */
     @GetMapping("/Getposts")
-    public Flux<PostscaptureEntity> getAllPosts() {
-        // Returning a Flux allows the server to stream results to the client,
-        // rather than waiting for the entire list to be generated.
-        return postService.getAllPosts();
-    }
+    public Mono<Map<String, Object>> getPosts(
+            @RequestParam(required = false) String pagingState,
+            @RequestHeader("X-User-Id") String currentUserId // Extracting the user ID from headers
+    ) {
+        // Pass both pagingState and currentUserId to the service
+        return postService.getAllPosts(pagingState, currentUserId)
+                .map(slice -> {
+                    Map<String, Object> response = new HashMap<>();
+                    response.put("posts", slice.getContent());
 
+                    String nextToken = null;
+                    if (slice.hasNext()) {
+                        Pageable nextEntry = slice.nextPageable();
+                        if (nextEntry instanceof CassandraPageRequest) {
+                            ByteBuffer state = ((CassandraPageRequest) nextEntry).getPagingState();
+                            if (state != null) {
+                                // Safe extraction of the paging state bytes
+                                byte[] bytes = new byte[state.remaining()];
+                                state.duplicate().get(bytes);
+                                nextToken = Base64.getEncoder().encodeToString(bytes);
+                            }
+                        }
+                    }
+
+                    response.put("nextPagingState", nextToken);
+                    response.put("hasMore", slice.hasNext());
+                    return response;
+                });
+    }
+//    public Mono<Map<String, Object>> getPosts(@RequestParam(required = false) String pagingState) {
+//        return postService.getAllPosts(pagingState)
+//                .map(slice -> {
+//                    Map<String, Object> response = new HashMap<>();
+//                    response.put("posts", slice.getContent());
+//
+//                    String nextToken = null;
+//                    if (slice.hasNext()) {
+//                        Pageable nextEntry = slice.nextPageable();
+//                        if (nextEntry instanceof CassandraPageRequest) {
+//                            ByteBuffer state = ((CassandraPageRequest) nextEntry).getPagingState();
+//                            if (state != null) {
+//                                // FIX: Use a safe extraction method instead of .array()
+//                                byte[] bytes = new byte[state.remaining()];
+//                                state.duplicate().get(bytes);
+//                                nextToken = Base64.getEncoder().encodeToString(bytes);
+//                            }
+//                        }
+//                    }
+//
+//                    response.put("nextPagingState", nextToken);
+//                    response.put("hasMore", slice.hasNext());
+//                    return response;
+//                });
+//    }
     /**
      * Handles PUT request to update an existing post.
      * Returns Mono<ResponseEntity<PostscaptureEntity>>
@@ -128,4 +169,16 @@ public class PostscaptureController {
                 .then(Mono.just(ResponseEntity.noContent().<Void>build()))
                 .defaultIfEmpty(ResponseEntity.noContent().build());
     }
+
+    @PostMapping("/repost/{originalPostId}")
+    public Mono<ResponseEntity<PostscaptureEntity>> repost(
+            @PathVariable UUID originalPostId,
+            @RequestParam String userId,
+            @RequestParam(required = false) String comment
+    ) {
+        return postService.repost(originalPostId, userId, comment)
+                .map(repostedItem -> ResponseEntity.status(HttpStatus.CREATED).body(repostedItem))
+                .defaultIfEmpty(ResponseEntity.notFound().build());
+    }
+
 }

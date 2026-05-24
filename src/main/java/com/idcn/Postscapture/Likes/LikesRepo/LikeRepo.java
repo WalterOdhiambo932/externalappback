@@ -22,4 +22,7 @@ public interface LikeRepo extends ReactiveCassandraRepository<LikeEntity, UUID> 
         @Query("DELETE FROM community_likes_by_user WHERE extneralusersgeneralid = ?0 AND post_or_comment_id = ?1")
         Mono<Void> deleteByUserIdAndItemId(UUID userId, UUID itemId);
 
+        @AllowFiltering
+        Mono<Long> countByPostorcommentid(UUID postorcommentid);
+
 }

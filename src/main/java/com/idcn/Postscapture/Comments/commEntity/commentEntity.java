@@ -7,42 +7,6 @@ import org.springframework.data.cassandra.core.mapping.*;
 
 import java.util.UUID;
 
-//@Data
-//@Table("communitycomments")
-//public class commentEntity {
-//
-//    @PrimaryKeyColumn(
-//            name = "communityusercommentid", // <--- CHANGE TO ALL LOWERCASE
-//            ordinal = 0,
-//            type = PrimaryKeyType.PARTITIONED
-//    )
-//    private UUID communityusercommentId;
-//
-//    @PrimaryKeyColumn(
-//            name = "comment_id",
-//            ordinal = 1,
-//            type = PrimaryKeyType.CLUSTERED,
-//            ordering = Ordering.DESCENDING
-//    )
-//    @CassandraType(type = CassandraType.Name.TIMEUUID)
-//    private UUID commentId;
-//
-//    @Column("parent_id")
-//    private UUID parentId; // CHANGED: String -> UUID
-//
-//    @Column("user_id")
-//    private UUID userId;   // CHANGED: String -> UUID
-//
-//    @Column("comment_body")
-//    private String comment_body;
-//
-//    @Column("commentstatus") // Changed to match your SQL "commentStatus"
-//    private int commentStatus;
-//
-//    @Column("likescounter")
-//    private String likescounter;
-//}
-
 @Data
 @Table("communitycomments")
 public class commentEntity {
@@ -79,6 +43,64 @@ public class commentEntity {
     @Column("likescounter") // DB is lowercase 'likescounter'
     private String likescounter;
 }
+
+
+
+
+
+
+
+
+
+
+
+
+//@Data
+//@Table("communitycomments")
+//public class commentEntity {
+//
+//    @PrimaryKeyColumn(
+//            name = "communityusercommentid", // <--- CHANGE TO ALL LOWERCASE
+//            ordinal = 0,
+//            type = PrimaryKeyType.PARTITIONED
+//    )
+//    private UUID communityusercommentId;
+//
+//    @PrimaryKeyColumn(
+//            name = "comment_id",
+//            ordinal = 1,
+//            type = PrimaryKeyType.CLUSTERED,
+//            ordering = Ordering.DESCENDING
+//    )
+//    @CassandraType(type = CassandraType.Name.TIMEUUID)
+//    private UUID commentId;
+//
+//    @Column("parent_id")
+//    private UUID parentId; // CHANGED: String -> UUID
+//
+//    @Column("user_id")
+//    private UUID userId;   // CHANGED: String -> UUID
+//
+//    @Column("comment_body")
+//    private String comment_body;
+//
+//    @Column("commentstatus") // Changed to match your SQL "commentStatus"
+//    private int commentStatus;
+//
+//    @Column("likescounter")
+//    private String likescounter;
+//}
+
+
+
+
+
+
+
+
+
+
+
 //@Data // Provided by Lombok (generates getters, setters, toString, etc.)
 //@Table("communitycomments")
 //public class commentEntity {

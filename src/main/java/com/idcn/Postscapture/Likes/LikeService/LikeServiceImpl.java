@@ -10,6 +10,7 @@ import org.springframework.stereotype.Service;
 import reactor.core.publisher.Mono;
 
 import java.time.Instant;
+import java.util.UUID;
 
 @Service
 public class LikeServiceImpl implements LikeService {
@@ -82,6 +83,15 @@ public class LikeServiceImpl implements LikeService {
                     .switchIfEmpty(Mono.error(new RuntimeException("Comment not found for given IDs")))
                     .then();
         }
+    }
+
+
+    @Override
+    public Mono<Long> getLikeCount(UUID itemId) {
+        // .defaultIfEmpty(0L) is CRITICAL here.
+        // Without it, an empty result triggers a 404 in WebFlux.
+        return likeRepo.countByPostorcommentid(itemId)
+                .defaultIfEmpty(0L);
     }
 
 }
