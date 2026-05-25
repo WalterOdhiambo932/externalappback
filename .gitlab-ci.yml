@@ -282,14 +282,27 @@ build-job:
 deploy_job:
   stage: deploy
   # No 'image' tag needed for shell executor
+#  before_script:
+#    # Start the SSH agent and load your private key safely in memory
+#    - eval $(ssh-agent -s)
+#    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
+#    # Ensure the local runner profile has an ssh configuration directory
+#    - mkdir -p ~/.ssh
+#    - chmod 700 ~/.ssh
+#    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+
+
   before_script:
-    # Start the SSH agent and load your private key safely in memory
-    - eval $(ssh-agent -s)
-    - echo "$SSH_PRIVATE_KEY" | tr -d '\r' | ssh-add -
-    # Ensure the local runner profile has an ssh configuration directory
-    - mkdir -p ~/.ssh
-    - chmod 700 ~/.ssh
-    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+  # Start the SSH agent
+  - eval $(ssh-agent -s)
+
+  # Safely load the private key preserving all line breaks
+  - ssh-add <(echo "$SSH_PRIVATE_KEY")
+
+  # Ensure the local runner profile has an ssh configuration directory
+  - mkdir -p ~/.ssh
+  - chmod 700 ~/.ssh
+  - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
   script:
     # Directly stream the docker image over your local network interface to .102
