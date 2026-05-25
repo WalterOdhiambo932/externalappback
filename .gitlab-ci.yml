@@ -293,16 +293,19 @@ deploy_job:
 
 
   before_script:
-  # Start the SSH agent
-  - eval $(ssh-agent -s)
+    # Start the SSH agent
+    - eval $(ssh-agent -s)
 
-  # Safely load the private key preserving all line breaks
-  - ssh-add <(echo "$SSH_PRIVATE_KEY")
+    # Give the temporary file correct permissions so SSH doesn't reject it
+    - chmod 400 "$SSH_PRIVATE_KEY"
 
-  # Ensure the local runner profile has an ssh configuration directory
-  - mkdir -p ~/.ssh
-  - chmod 700 ~/.ssh
-  - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+    # Add the file directly to the agent
+    - ssh-add "$SSH_PRIVATE_KEY"
+
+    # Setup your local SSH config directory
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
   script:
     # Directly stream the docker image over your local network interface to .102
