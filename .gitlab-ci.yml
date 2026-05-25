@@ -292,20 +292,34 @@ deploy_job:
 #    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
 
 
+#  before_script:
+#    # Start the SSH agent
+#    - eval $(ssh-agent -s)
+#
+#    # Give the temporary file correct permissions so SSH doesn't reject it
+#    - chmod 400 "$SSH_PRIVATE_KEY"
+#
+#    # Add the file directly to the agent
+#    - ssh-add "$SSH_PRIVATE_KEY"
+#
+#    # Setup your local SSH config directory
+#    - mkdir -p ~/.ssh
+#    - chmod 700 ~/.ssh
+#    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+
+#---------------------
+
   before_script:
-    # Start the SSH agent
     - eval $(ssh-agent -s)
+    # Read directly from the local runner's system path
+    - chmod 400 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
 
-    # Give the temporary file correct permissions so SSH doesn't reject it
-    - chmod 400 "$SSH_PRIVATE_KEY"
-
-    # Add the file directly to the agent
-    - ssh-add "$SSH_PRIVATE_KEY"
-
-    # Setup your local SSH config directory
     - mkdir -p ~/.ssh
     - chmod 700 ~/.ssh
     - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+
+
 
   script:
     # Directly stream the docker image over your local network interface to .102
