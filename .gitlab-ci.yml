@@ -1,0 +1,54 @@
+stages:
+  - build
+  - deploy
+
+variables:
+  DOCKER_IMAGE: "usersfeedback"
+  CONTAINER_NAME: "usersfeedback-service"
+  TARGET_SERVER_IP: "192.168.0.102"
+  TARGET_USER: "walter"
+
+build-job:
+  stage: build
+  # No 'image' tag needed for shell executor
+  script:
+    - docker build --network host -t $DOCKER_IMAGE:latest .
+  tags:
+    - docker
+
+deploy_job:
+  stage: deploy
+
+  before_script:
+    - eval $(ssh-agent -s)
+    # Read directly from the local runner's system path
+    - chmod 400 ~/.ssh/id_ed25519
+    - ssh-add ~/.ssh/id_ed25519
+
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - echo -e "Host *\n\tStrictHostKeyChecking no\n" > ~/.ssh/config
+
+  script:
+    # Directly stream the docker image over your local network interface to .102
+    - |
+      docker save $DOCKER_IMAGE:latest | ssh $TARGET_USER@$TARGET_SERVER_IP "
+        docker load
+
+        docker stop $CONTAINER_NAME || true
+        docker rm $CONTAINER_NAME || true
+
+        docker run -d --name $CONTAINER_NAME \
+          --network host \
+          --restart unless-stopped \
+          -e SPRING_CASSANDRA_CONTACT_POINTS=127.0.0.1 \
+          -e SPRING_CASSANDRA_PORT=9042 \
+          -e SPRING_CASSANDRA_KEYSPACE=idcn_externaldatas \
+          -e SPRING_CASSANDRA_USERNAME=root \
+          -e SPRING_CASSANDRA_PASSWORD=$DB_PASSWORD \
+          $DOCKER_IMAGE:latest
+      "
+  tags:
+    - docker
+
+
